@@ -1,32 +1,43 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:state_management_demo/main.dart';
-import 'package:state_management_demo/providers/cart_provider.dart';
+
+// Tambah barang lalu tunggu SnackBar hilang supaya tidak menutupi tombol
+Future<void> tambahBarang(WidgetTester tester, int index) async {
+  await tester.tap(find.byIcon(Icons.add).at(index));
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('Tambah barang lalu checkout mengosongkan keranjang',
-      (tester) async {
-    await tester.pumpWidget(ChangeNotifierProvider(
-      create: (_) => CartProvider(),
-      child: const MyApp(),
-    ));
+  testWidgets('tambah barang, hapus item, lalu checkout', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: MyApp()));
 
-    await tester.tap(find.byIcon(Icons.add).first); // tambah Laptop
-    await tester.pumpAndSettle(); // animasi SnackBar muncul
-    await tester.pump(const Duration(seconds: 5)); // tunggu SnackBar hilang
-    await tester.pumpAndSettle();
+    expect(find.text('Katalog Barang'), findsOneWidget);
+    expect(find.text('Rp 10.000.000'), findsOneWidget);
+
+    // Tambah Laptop dan Mouse -> badge menampilkan 2
+    await tambahBarang(tester, 0);
+    await tambahBarang(tester, 1);
+    expect(find.text('2'), findsOneWidget);
+
+    // Buka keranjang
     await tester.tap(find.byIcon(Icons.shopping_cart));
     await tester.pumpAndSettle();
+    expect(find.text('Keranjang Saya'), findsOneWidget);
+    expect(find.text('Total: Rp 10.200.000'), findsOneWidget);
 
-    expect(find.text('Laptop'), findsOneWidget);
+    // Hapus item pertama (Laptop)
+    await tester.tap(find.byIcon(Icons.delete).first);
+    await tester.pump();
+    expect(find.text('Total: Rp 200.000'), findsOneWidget);
+
+    // Checkout -> keranjang kosong
     await tester.tap(find.text('Checkout'));
     await tester.pump();
     expect(find.text('Keranjang kosong'), findsOneWidget);
   });
-
-  // TODO(Opsional): setelah Tugas 1 selesai, tambahkan test untuk removeItem.
-  // Contoh: tambah 1 barang, buka keranjang, tap Icons.delete,
-  // lalu pastikan teks 'Keranjang kosong' muncul.
 }

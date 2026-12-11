@@ -1,28 +1,36 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/item.dart';
 
-class CartProvider extends ChangeNotifier {
-  // Daftar item (private, hanya bisa diubah dari kelas ini)
-  final List<Item> _items = [];
-
-  // Getter untuk dibaca dari luar (tidak bisa diubah langsung)
-  List<Item> get items => List.unmodifiable(_items);
-
-  int get totalPrice => _items.fold(0, (sum, item) => sum + item.price);
+/// Pengganti CartProvider (ChangeNotifier).
+/// State-nya adalah `List<Item>` yang immutable: setiap perubahan
+/// membuat list baru, sehingga tidak perlu notifyListeners().
+class CartNotifier extends Notifier<List<Item>> {
+  @override
+  List<Item> build() => [];
 
   void addItem(Item item) {
-    _items.add(item);
-    notifyListeners(); // PENTING: memberi tahu UI bahwa data berubah
+    state = [...state, item];
   }
 
-  // Tugas 1a: hapus satu item dari keranjang
   void removeItem(Item item) {
-    _items.remove(item);
-    notifyListeners();
+    final index = state.indexOf(item);
+    if (index == -1) return;
+    final newList = [...state];
+    newList.removeAt(index);
+    state = newList;
   }
 
   void clearCart() {
-    _items.clear();
-    notifyListeners();
+    state = [];
   }
 }
+
+final cartProvider = NotifierProvider<CartNotifier, List<Item>>(
+  CartNotifier.new,
+);
+
+/// Total harga dihitung otomatis dari isi keranjang.
+final totalPriceProvider = Provider<int>((ref) {
+  final items = ref.watch(cartProvider);
+  return items.fold(0, (sum, item) => sum + item.price);
+});

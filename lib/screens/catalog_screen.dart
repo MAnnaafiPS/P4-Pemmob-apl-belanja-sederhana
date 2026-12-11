@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 import '../models/item.dart';
 import '../providers/cart_provider.dart';
 
-// Tugas 3: formatter Rupiah
 final _rupiah =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
-class CatalogScreen extends StatelessWidget {
+class CatalogScreen extends ConsumerWidget {
   const CatalogScreen({super.key});
 
   static const List<Item> catalog = [
@@ -18,21 +17,24 @@ class CatalogScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Katalog Barang'),
         actions: [
-          // Tugas 2: badge jumlah barang
-          Consumer<CartProvider>(
-            builder: (context, cart, child) => IconButton(
-              onPressed: () => Navigator.pushNamed(context, '/cart'),
-              icon: Badge(
-                isLabelVisible: cart.items.isNotEmpty,
-                label: Text('${cart.items.length}'),
-                child: const Icon(Icons.shopping_cart),
-              ),
-            ),
+          // Hanya badge yang dibangun ulang saat keranjang berubah
+          Consumer(
+            builder: (context, ref, child) {
+              final count = ref.watch(cartProvider).length;
+              return IconButton(
+                onPressed: () => Navigator.pushNamed(context, '/cart'),
+                icon: Badge(
+                  isLabelVisible: count > 0,
+                  label: Text('$count'),
+                  child: const Icon(Icons.shopping_cart),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -42,11 +44,12 @@ class CatalogScreen extends StatelessWidget {
           final item = catalog[index];
           return ListTile(
             title: Text(item.name),
-            subtitle: Text(_rupiah.format(item.price)), // Tugas 3
+            subtitle: Text(_rupiah.format(item.price)),
             trailing: IconButton(
               icon: const Icon(Icons.add),
               onPressed: () {
-                context.read<CartProvider>().addItem(item);
+                // ref.read(...notifier) = context.read pada Provider
+                ref.read(cartProvider.notifier).addItem(item);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('${item.name} ditambahkan!')),
                 );
